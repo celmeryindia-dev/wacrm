@@ -20,26 +20,25 @@ vi.mock('next/server', () => ({
   },
 }))
 
-vi.mock('@/lib/supabase/server', () => ({
-  createClient: async () => ({
-    auth: {
-      getUser: async () => ({ data: { user: h.user }, error: null }),
-    },
-    from(table: string) {
-      const chain = {
-        select: () => chain,
-        eq: () => chain,
-        maybeSingle: async () => ({
-          data: table === 'profiles' && h.accountId ? { account_id: h.accountId } : null,
-        }),
-        single: async () => ({
-          data: table === 'whatsapp_config' ? { access_token: 'enc-token' } : null,
-          error: null,
-        }),
-      }
-      return chain
-    },
+vi.mock('@/lib/auth/account', () => ({
+  getCurrentAccount: vi.fn(async () => {
+    if (!h.user) {
+      throw Object.assign(new Error('Unauthorized'), { status: 401 })
+    }
+    if (!h.accountId) {
+      throw Object.assign(new Error('Forbidden'), { status: 403 })
+    }
+    return { userId: h.user.id, accountId: h.accountId, role: 'viewer' }
   }),
+  toErrorResponse: (err: { status?: number; message?: string }) =>
+    new Response(JSON.stringify({ error: err.message ?? 'error' }), {
+      status: err.status ?? 500,
+      headers: { 'Content-Type': 'application/json' },
+    }),
+}))
+
+vi.mock('@/lib/db/repositories/whatsapp.repo', () => ({
+  getWhatsappConfig: vi.fn(async () => ({ access_token: 'enc-token' })),
 }))
 
 vi.mock('@/lib/whatsapp/encryption', () => ({
