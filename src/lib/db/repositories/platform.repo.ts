@@ -1,5 +1,5 @@
-import { connectDb, mongoose } from '../mongoose';
-import { newUuid } from '../schema-helpers';
+import { connectDb, mongoose } from '../mongoose.ts';
+import { newUuid } from '../schema-helpers.ts';
 import {
   AccountModel,
   AiConfigModel,
@@ -15,8 +15,8 @@ import {
   type IMediaAsset,
   type MediaBucket,
   type PresenceStatus,
-} from '../models';
-import { assertAccountId } from './integrity';
+} from '../models/index.ts';
+import { assertAccountId } from './integrity.ts';
 
 // --- health probe (named exception to Invariant #3: server liveness ping) ---
 export async function probeMongoDatabase(timeoutMs = 2000): Promise<'ok' | 'unreachable'> {

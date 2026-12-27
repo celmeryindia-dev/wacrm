@@ -1,5 +1,5 @@
 import mongoose, { Schema, type Model } from 'mongoose';
-import { baseSchemaOptions, uuidIdField } from '../schema-helpers';
+import { baseSchemaOptions, uuidIdField } from '../schema-helpers.ts';
 
 export const NOTIFICATION_TYPES = ['conversation_assigned'] as const;
 export type NotificationType = (typeof NOTIFICATION_TYPES)[number];

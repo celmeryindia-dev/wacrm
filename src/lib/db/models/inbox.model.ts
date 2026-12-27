@@ -1,5 +1,5 @@
 import mongoose, { Schema, type Model } from 'mongoose';
-import { baseSchemaOptions, uuidIdField } from '../schema-helpers';
+import { baseSchemaOptions, uuidIdField } from '../schema-helpers.ts';
 
 export const CONVERSATION_STATUSES = ['open', 'pending', 'closed'] as const;
 export type ConversationStatus = (typeof CONVERSATION_STATUSES)[number];

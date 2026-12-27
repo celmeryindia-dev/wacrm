@@ -1,5 +1,5 @@
 import type { ClientSession } from 'mongoose';
-import { withTransaction } from '../transaction';
+import { withTransaction } from '../transaction.ts';
 import {
   AiKnowledgeChunkModel,
   AiKnowledgeDocumentModel,
@@ -23,7 +23,7 @@ import {
   PipelineModel,
   PipelineStageModel,
   TagModel,
-} from '../models';
+} from '../models/index.ts';
 
 /**
  * Invariant #3 guard: fail loudly if a caller passes a blank/missing accountId.

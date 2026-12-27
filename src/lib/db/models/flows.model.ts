@@ -1,5 +1,5 @@
 import mongoose, { Schema, type Model } from 'mongoose';
-import { baseSchemaOptions, uuidIdField } from '../schema-helpers';
+import { baseSchemaOptions, uuidIdField } from '../schema-helpers.ts';
 
 export const FLOW_STATUSES = ['draft', 'active', 'archived'] as const;
 export type FlowStatus = (typeof FLOW_STATUSES)[number];

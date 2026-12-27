@@ -1,5 +1,5 @@
 import mongoose, { Schema, type Model } from 'mongoose';
-import { baseSchemaOptions, uuidIdField } from '../schema-helpers';
+import { baseSchemaOptions, uuidIdField } from '../schema-helpers.ts';
 
 export const AUTOMATION_BRANCHES = ['yes', 'no'] as const;
 export type AutomationBranch = (typeof AUTOMATION_BRANCHES)[number];

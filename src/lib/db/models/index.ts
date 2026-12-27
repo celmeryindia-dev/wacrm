@@ -5,55 +5,55 @@ import {
   AccountModel,
   MemberPresenceModel,
   ProfileModel,
-} from './accounts.model';
+} from './accounts.model.ts';
 import {
   AiConfigModel,
   AiKnowledgeChunkModel,
   AiKnowledgeDocumentModel,
   AiUsageLogModel,
-} from './ai.model';
+} from './ai.model.ts';
 import {
   AutomationLogModel,
   AutomationModel,
   AutomationPendingExecutionModel,
-} from './automations.model';
-import { BroadcastModel, BroadcastRecipientModel } from './broadcasts.model';
+} from './automations.model.ts';
+import { BroadcastModel, BroadcastRecipientModel } from './broadcasts.model.ts';
 import {
   ContactModel,
   ContactNoteModel,
   CustomFieldModel,
   TagModel,
-} from './crm.model';
-import { FlowModel, FlowRunEventModel, FlowRunModel } from './flows.model';
+} from './crm.model.ts';
+import { FlowModel, FlowRunEventModel, FlowRunModel } from './flows.model.ts';
 import {
   ConversationModel,
   MessageModel,
   MessageReactionModel,
   QuickReplyModel,
-} from './inbox.model';
-import { DealModel, PipelineModel, PipelineStageModel } from './pipelines.model';
+} from './inbox.model.ts';
+import { DealModel, PipelineModel, PipelineStageModel } from './pipelines.model.ts';
 import {
   ApiKeyModel,
   MediaAssetModel,
   NotificationModel,
   WebhookEndpointModel,
-} from './platform.model';
+} from './platform.model.ts';
 import {
   MessageTemplateModel,
   PendingMessageStatusModel,
   WhatsappConfigModel,
-} from './whatsapp.model';
+} from './whatsapp.model.ts';
 
-export * from './accounts.model';
-export * from './ai.model';
-export * from './automations.model';
-export * from './broadcasts.model';
-export * from './crm.model';
-export * from './flows.model';
-export * from './inbox.model';
-export * from './pipelines.model';
-export * from './platform.model';
-export * from './whatsapp.model';
+export * from './accounts.model.ts';
+export * from './ai.model.ts';
+export * from './automations.model.ts';
+export * from './broadcasts.model.ts';
+export * from './crm.model.ts';
+export * from './flows.model.ts';
+export * from './inbox.model.ts';
+export * from './pipelines.model.ts';
+export * from './platform.model.ts';
+export * from './whatsapp.model.ts';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export const ALL_MODELS: Model<any>[] = [

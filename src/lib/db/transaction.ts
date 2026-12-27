@@ -1,5 +1,5 @@
 import type { ClientSession } from 'mongoose';
-import { connectDb } from './mongoose';
+import { connectDb } from './mongoose.ts';
 
 /**
  * Run `fn` inside a MongoDB multi-document transaction.

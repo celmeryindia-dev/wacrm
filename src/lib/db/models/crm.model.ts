@@ -1,5 +1,5 @@
 import mongoose, { Schema, type Model } from 'mongoose';
-import { baseSchemaOptions, normalizePhoneDigits, uuidIdField } from '../schema-helpers';
+import { baseSchemaOptions, normalizePhoneDigits, uuidIdField } from '../schema-helpers.ts';
 
 const MAX_REFERRAL_SOURCE_BYTES = 16384;
 

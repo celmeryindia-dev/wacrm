@@ -1,5 +1,5 @@
 import mongoose, { Schema, type Model } from 'mongoose';
-import { baseSchemaOptions, uuidIdField } from '../schema-helpers';
+import { baseSchemaOptions, uuidIdField } from '../schema-helpers.ts';
 
 export const WHATSAPP_STATUSES = ['connected', 'disconnected'] as const;
 export type WhatsappStatus = (typeof WHATSAPP_STATUSES)[number];

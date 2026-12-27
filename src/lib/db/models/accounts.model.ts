@@ -7,7 +7,7 @@ import {
   uuidIdField,
   type AccountRole,
   type InviteRole,
-} from '../schema-helpers';
+} from '../schema-helpers.ts';
 
 // --- accounts ---
 export interface IAccount {

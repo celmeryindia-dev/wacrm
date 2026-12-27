@@ -43,6 +43,12 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: 'file is required' }, { status: 400 });
   }
 
+  // Pre-validate before buffering the full upload body into memory.
+  const preCheck = validateBucketUpload(bucketRaw, file.type, file.size);
+  if (!preCheck.ok) {
+    return NextResponse.json({ error: preCheck.error }, { status: preCheck.status });
+  }
+
   const arrayBuffer = await file.arrayBuffer();
   const buffer = Buffer.from(arrayBuffer);
   const validation = validateBucketUpload(bucketRaw, file.type, buffer.byteLength);
