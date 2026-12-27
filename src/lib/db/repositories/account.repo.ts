@@ -46,7 +46,12 @@ export interface AccountContextRow {
   userId: string;
   accountId: string;
   role: AccountRole;
-  account: { id: string; name: string };
+  account: {
+    id: string;
+    name: string;
+    defaultCurrency?: string;
+    replyTargetMinutes?: number;
+  };
   profile: ProfileSummary;
 }
 
@@ -135,20 +140,60 @@ export async function ensurePersonalAccountForUser(input: {
  */
 export async function getAccountContextByUserId(userId: string): Promise<AccountContextRow | null> {
   await connectDb();
-  const profile = await ProfileModel.findOne({ userId }).lean();
-  if (!profile || !profile.accountId || !isAccountRole(profile.accountRole)) {
+  // Single round-trip lookup combining profile + account settings.
+  const rows = await ProfileModel.aggregate<
+    IProfile & {
+      accountDoc?: {
+        _id: string;
+        name: string;
+        defaultCurrency?: string;
+        replyTargetMinutes?: number;
+      };
+    }
+  >([
+    { $match: { userId } },
+    { $limit: 1 },
+    {
+      $lookup: {
+        from: 'accounts',
+        localField: 'accountId',
+        foreignField: '_id',
+        pipeline: [
+          {
+            $project: {
+              _id: 1,
+              name: 1,
+              defaultCurrency: 1,
+              replyTargetMinutes: 1,
+            },
+          },
+        ],
+        as: 'accountDoc',
+      },
+    },
+    { $unwind: '$accountDoc' },
+  ]);
+
+  const profile = rows[0];
+  if (
+    !profile ||
+    !profile.accountId ||
+    !profile.accountDoc ||
+    !isAccountRole(profile.accountRole)
+  ) {
     return null;
   }
-  const account = await AccountModel.findOne({ _id: profile.accountId })
-    .select('_id name')
-    .lean();
-  if (!account) return null;
 
   return {
     userId,
     accountId: profile.accountId,
     role: profile.accountRole,
-    account: { id: account._id, name: account.name },
+    account: {
+      id: profile.accountDoc._id,
+      name: profile.accountDoc.name,
+      defaultCurrency: profile.accountDoc.defaultCurrency,
+      replyTargetMinutes: profile.accountDoc.replyTargetMinutes,
+    },
     profile: toProfileSummary(profile),
   };
 }

@@ -1,29 +1,43 @@
+import { headers } from 'next/headers';
 import { NextResponse } from 'next/server';
 import { getCurrentAccount, toErrorResponse } from '@/lib/auth/account';
+import { getSessionFromHeaders } from '@/lib/auth/auth';
 import {
+  ensurePersonalAccountForUser,
   getAccountContextByUserId,
-  updateAccountSettings,
   updateProfileAllowListed,
 } from '@/lib/db/repositories/account.repo';
 
 export async function GET() {
   try {
-    const ctx = await getCurrentAccount();
-    const full = await getAccountContextByUserId(ctx.userId);
+    // Single session check + single profile/account $lookup (no redundant
+    // second lookup and no empty findOneAndUpdate write on GET).
+    const session = await getSessionFromHeaders(await headers());
+    if (!session) {
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    }
+
+    let full = await getAccountContextByUserId(session.user.id);
+    if (!full) {
+      await ensurePersonalAccountForUser({
+        userId: session.user.id,
+        email: session.user.email,
+        fullName: session.user.name,
+      });
+      full = await getAccountContextByUserId(session.user.id);
+    }
     if (!full) {
       return NextResponse.json({ error: 'Profile not found' }, { status: 404 });
     }
-    const account = await updateAccountSettings(ctx.accountId, {});
+
     return NextResponse.json({
       profile: full.profile,
-      account: account
-        ? {
-            id: account.id,
-            name: account.name,
-            default_currency: account.defaultCurrency,
-            reply_target_minutes: account.replyTargetMinutes,
-          }
-        : full.account,
+      account: {
+        id: full.account.id,
+        name: full.account.name,
+        default_currency: full.account.defaultCurrency ?? 'USD',
+        reply_target_minutes: full.account.replyTargetMinutes ?? 5,
+      },
     });
   } catch (err) {
     return toErrorResponse(err);

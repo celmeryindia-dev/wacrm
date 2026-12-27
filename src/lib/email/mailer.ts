@@ -41,6 +41,12 @@ function getSmtpTransporter(): Transporter {
     host,
     port,
     secure,
+    pool: true,
+    maxConnections: 3,
+    maxMessages: 100,
+    connectionTimeout: 8_000,
+    greetingTimeout: 8_000,
+    socketTimeout: 10_000,
     ...(user && pass ? { auth: { user, pass } } : {}),
   });
 
