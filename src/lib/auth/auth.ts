@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import type { Db, MongoClient } from 'mongodb';
+import { after } from 'next/server';
 import { betterAuth } from 'better-auth';
 import { mongodbAdapter } from 'better-auth/adapters/mongodb';
 import { nextCookies } from 'better-auth/next-js';
@@ -15,6 +16,48 @@ import {
 } from '@/lib/email/mailer';
 
 type AuthInstance = ReturnType<typeof createBetterAuth>;
+
+/**
+ * Formats mail errors with actionable SMTP metadata while ensuring tokens,
+ * verification/reset URLs, and SMTP credentials are never logged.
+ */
+function formatMailError(err: unknown): Record<string, unknown> {
+  if (!(err instanceof Error)) {
+    return { name: typeof err };
+  }
+  const smtp = err as Error & {
+    code?: unknown;
+    responseCode?: unknown;
+    command?: unknown;
+  };
+  let message = err.message;
+  const pass = process.env.SMTP_PASS;
+  if (pass) {
+    message = message.replaceAll(pass, '[REDACTED]');
+  }
+  message = message.replace(/https?:\/\/\S+/gi, '[REDACTED_URL]');
+  return {
+    name: err.name,
+    ...(smtp.code !== undefined ? { code: smtp.code } : {}),
+    ...(smtp.responseCode !== undefined ? { responseCode: smtp.responseCode } : {}),
+    ...(smtp.command !== undefined ? { command: smtp.command } : {}),
+    message,
+  };
+}
+
+/**
+ * Runs outbound email after the HTTP response is sent so signup / password
+ * reset / email-change endpoints respond immediately and do not expose an
+ * account-enumeration timing side-channel.
+ */
+function runMailInBackground(task: () => Promise<void>): void {
+  try {
+    after(task);
+  } catch {
+    // Outside a Next.js request scope (e.g. unit tests / CLI scripts).
+    void task();
+  }
+}
 
 function createBetterAuth(db: Db, client: MongoClient) {
   const secret =
@@ -34,6 +77,14 @@ function createBetterAuth(db: Db, client: MongoClient) {
       process.env.NEXT_PUBLIC_SITE_URL ||
       'http://localhost:3000',
     database: mongodbAdapter(db, { client }),
+    session: {
+      // Cache verified session in a signed cookie briefly to avoid redundant
+      // MongoDB session lookups across parallel dashboard/inbox requests.
+      cookieCache: {
+        enabled: true,
+        maxAge: 60,
+      },
+    },
     advanced: {
       database: {
         // Invariant #1: keep string UUIDs across Better Auth + app collections.
@@ -44,34 +95,40 @@ function createBetterAuth(db: Db, client: MongoClient) {
       enabled: true,
       revokeSessionsOnPasswordReset: true,
       async sendResetPassword({ user, url }) {
-        try {
-          await sendPasswordResetEmailMessage(user.email, url);
-        } catch (err) {
-          // Security rule (Section 4B): never log token or URL.
-          console.error('[auth] failed to send password reset email:', err instanceof Error ? err.name : 'Error');
-        }
+        runMailInBackground(async () => {
+          try {
+            await sendPasswordResetEmailMessage(user.email, url);
+          } catch (err) {
+            // Security rule (Section 4B): never log tokens, URLs, or credentials.
+            console.error('[auth] failed to send password reset email:', formatMailError(err));
+          }
+        });
       },
     },
     emailVerification: {
       sendOnSignUp: true,
       autoSignInAfterVerification: true,
       async sendVerificationEmail({ user, url }) {
-        try {
-          await sendVerificationEmailMessage(user.email, url);
-        } catch (err) {
-          console.error('[auth] failed to send verification email:', err instanceof Error ? err.name : 'Error');
-        }
+        runMailInBackground(async () => {
+          try {
+            await sendVerificationEmailMessage(user.email, url);
+          } catch (err) {
+            console.error('[auth] failed to send verification email:', formatMailError(err));
+          }
+        });
       },
     },
     user: {
       changeEmail: {
         enabled: true,
         async sendChangeEmailVerification(data: { newEmail: string; url: string }) {
-          try {
-            await sendEmailChangeVerificationMessage(data.newEmail, data.url);
-          } catch (err) {
-            console.error('[auth] failed to send email change verification:', err instanceof Error ? err.name : 'Error');
-          }
+          runMailInBackground(async () => {
+            try {
+              await sendEmailChangeVerificationMessage(data.newEmail, data.url);
+            } catch (err) {
+              console.error('[auth] failed to send email change verification:', formatMailError(err));
+            }
+          });
         },
       },
     },

@@ -43,6 +43,11 @@ export async function connectDb(uriOverride?: string): Promise<Mongoose> {
     .connect(uri, {
       bufferCommands: false,
       autoIndex: false, // Manage indexes explicitly via scripts/sync-indexes.mts
+      maxPoolSize: 10,
+      minPoolSize: 1,
+      serverSelectionTimeoutMS: 5_000,
+      connectTimeoutMS: 10_000,
+      socketTimeoutMS: 45_000,
     })
     .then((instance) => {
       cache.conn = instance;
